@@ -14,7 +14,6 @@ type RegisterFormData = {
   nomorTelp: string;
   password: string;
   confirmPassword: string;
-  captcha: string;
 };
 
 const generateCaptcha = () => {
@@ -30,8 +29,8 @@ const RegisterPage = () => {
   const router = useRouter();
   const { register, handleSubmit, watch, formState: { errors } } = useForm<RegisterFormData>();
 
+  const [captcha, setCaptcha] = useState(""); // ✅ FIX
   const [captchaInput, setCaptchaInput] = useState("");
-  const [captcha, setCaptcha] = useState(generateCaptcha());
 
   const [strength, setStrength] = useState(0);
   const [confirmStrength, setConfirmStrength] = useState(0);
@@ -39,6 +38,12 @@ const RegisterPage = () => {
   const password = watch("password", "");
   const confirmPassword = watch("confirmPassword", "");
 
+  // ✅ FIX HYDRATION
+  useEffect(() => {
+    setCaptcha(generateCaptcha());
+  }, []);
+
+  // PASSWORD STRENGTH
   useEffect(() => {
     const value = Math.min(
       (password.length > 7 ? 25 : 0) +
@@ -50,6 +55,7 @@ const RegisterPage = () => {
     setStrength(value);
   }, [password]);
 
+  // CONFIRM STRENGTH
   useEffect(() => {
     const value = Math.min(
       (confirmPassword.length > 7 ? 25 : 0) +
@@ -88,7 +94,7 @@ const RegisterPage = () => {
         {/* USERNAME */}
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
-            Username
+            Username (max 8 karakter)
           </label>
           <input
             {...register("username", { required: "Username wajib diisi" })}
@@ -209,12 +215,6 @@ const RegisterPage = () => {
               </p>
             </>
           )}
-
-          {errors.confirmPassword && (
-            <p className="text-red-600 text-sm italic mt-1">
-              {errors.confirmPassword.message}
-            </p>
-          )}
         </div>
 
         {/* CAPTCHA */}
@@ -225,7 +225,7 @@ const RegisterPage = () => {
             </span>
 
             <span className="font-mono text-lg font-bold text-gray-800 bg-gray-100 px-3 py-1.5 rounded">
-              {captcha}
+              {captcha || "------"}
             </span>
 
             <button
@@ -254,14 +254,15 @@ const RegisterPage = () => {
         </button>
 
         <SocialAuth />
-      </form>
 
-      <p className="mt-6 text-center text-sm text-gray-600">
-        Sudah punya akun?{" "}
-        <Link href="/auth/login" className="text-blue-600 hover:text-blue-800 font-semibold">
-          Login
-        </Link>
-      </p>
+        <p className="mt-6 text-center text-sm text-gray-600">
+          Sudah punya akun?{" "}
+          <Link href="/auth/login" className="text-blue-600 hover:text-blue-800 font-semibold">
+            Login
+          </Link>
+        </p>
+
+      </form>
     </AuthFormWrapper>
   );
 };

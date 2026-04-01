@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react"; // ✅ TAMBAH useEffect
 import { useRouter } from "next/navigation";
 import AuthFormWrapper from '@/components/AuthFormWrapper';
 import SocialAuth from '@/components/SocialAuth';
@@ -33,7 +33,12 @@ const VALID_EMAIL = "2975@gmail.com";
 const VALID_PASSWORD = "241712975";
 
 const LoginPage = () => {
-  const [captcha, setCaptcha] = useState(generateCaptcha());
+  // ❌ sebelumnya generate langsung → bikin hydration error
+  // const [captcha, setCaptcha] = useState(generateCaptcha());
+
+  // ✅ FIX
+  const [captcha, setCaptcha] = useState("");
+
   const router = useRouter();
 
   const [formData, setFormData] = useState<LoginFormData>({
@@ -44,8 +49,13 @@ const LoginPage = () => {
   });
 
   const [errors, setErrors] = useState<ErrorObject>({});
-  const [attempt, setAttempt] = useState(3); // ✅ tambahan
+  const [attempt, setAttempt] = useState(3);
   const [showPassword, setShowPassword] = useState(false);
+
+  // ✅ GENERATE CAPTCHA DI CLIENT (AMAN)
+  useEffect(() => {
+    setCaptcha(generateCaptcha());
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -61,77 +71,73 @@ const LoginPage = () => {
     }));
   };
 
-const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
-  if (attempt === 0) return;
+    if (attempt === 0) return;
 
-  const newErrors: ErrorObject = {};
+    const newErrors: ErrorObject = {};
 
-  // ❌ EMAIL
-  if (!formData.email.trim()) {
-    newErrors.email = "Email tidak boleh kosong";
-  } else if (formData.email !== VALID_EMAIL) {
-    newErrors.email =
-      "Email harus sesuai dengan format npm kalian (cth. 2975@gmail.com)";
-  }
-
-  // ❌ PASSWORD
-  if (!formData.password.trim()) {
-    newErrors.password = "Password tidak boleh kosong";
-  } else if (formData.password !== VALID_PASSWORD) {
-    newErrors.password =
-      "Password harus sesuai dengan format npm kalian (cth. 241712975)";
-  }
-
-  // ❌ CAPTCHA
-  if (!formData.captchaInput.trim()) {
-    newErrors.captcha = "Captcha belum diisi";
-  } else if (formData.captchaInput !== captcha) {
-    newErrors.captcha = "Captcha tidak valid";
-  }
-
-  setErrors(newErrors);
-
-  // ❌ JIKA ADA ERROR (SEMUA DISAMAKAN)
-  if (Object.keys(newErrors).length > 0) {
-    const newAttempt = Math.max(attempt - 1, 0);
-    setAttempt(newAttempt);
-
-    if (newAttempt > 0) {
-      toast.error(`Login Gagal! Sisa kesempatan: ${newAttempt}`, {
-        theme: "dark",
-        position: "top-right",
-      });
-    } else {
-      toast.error("Kesempatan login habis!", {
-        theme: "dark",
-        position: "top-right",
-      });
+    if (!formData.email.trim()) {
+      newErrors.email = "Email tidak boleh kosong";
+    } else if (formData.email !== VALID_EMAIL) {
+      newErrors.email =
+        "Email harus sesuai dengan format npm kalian (cth. 2975@gmail.com)";
     }
 
-    return;
-  }
+    if (!formData.password.trim()) {
+      newErrors.password = "Password tidak boleh kosong";
+    } else if (formData.password !== VALID_PASSWORD) {
+      newErrors.password =
+        "Password harus sesuai dengan format npm kalian (cth. 241712975)";
+    }
 
-  // ✅ BERHASIL
-  toast.success("Login Berhasil!", {
-    theme: "dark",
-    position: "top-right",
-  });
+    if (!formData.captchaInput.trim()) {
+      newErrors.captcha = "Captcha belum diisi";
+    } else if (formData.captchaInput !== captcha) {
+      newErrors.captcha = "Captcha tidak valid";
+    }
 
-  localStorage.setItem("isLogin", "true");
-  router.push("/home");
-};
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      const newAttempt = Math.max(attempt - 1, 0);
+      setAttempt(newAttempt);
+
+      if (newAttempt > 0) {
+        toast.error(`Login Gagal! Sisa kesempatan: ${newAttempt}`, {
+          theme: "dark",
+          position: "top-right",
+        });
+      } else {
+        toast.error("Kesempatan login habis!", {
+          theme: "dark",
+          position: "top-right",
+        });
+      }
+
+      return;
+    }
+
+    toast.success("Login Berhasil!", {
+      theme: "dark",
+      position: "top-right",
+    });
+
+    localStorage.setItem("isLogin", "true");
+    router.push("/home");
+  };
 
   return (
     <AuthFormWrapper title="Login">
 
-      {/* ✅ tampilkan sisa kesempatan */}
       <p className="text-center text-sm text-gray-600 mb-2">
         Sisa kesempatan: {attempt}
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-5 w-full">
+
+        {/* EMAIL */}
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Email</label>
           <input
@@ -151,37 +157,40 @@ const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
           )}
         </div>
 
-<div className="space-y-2">
-  <label className="text-sm font-medium text-gray-700">
-    Password
-  </label>
+        {/* PASSWORD */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-700">
+            Password
+          </label>
 
-  <div className="relative">
-    <input
-      type={showPassword ? "text" : "password"}
-      name="password"
-      value={formData.password}
-      onChange={handleChange}
-      placeholder="Masukkan password"
-      className={`w-full px-4 py-2.5 pr-10 rounded-lg border ${
-        errors.password ? "border-red-500" : "border-gray-300"
-      }`}
-    />
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Masukkan password"
+              className={`w-full px-4 py-2.5 pr-10 rounded-lg border ${
+                errors.password ? "border-red-500" : "border-gray-300"
+              }`}
+            />
 
-    <span
-      onClick={() => setShowPassword(!showPassword)}
-      className="absolute right-3 top-1/2 transform -translate-y-1/2 cursor-pointer text-gray-500"
-    >
-    </span>
-  </div>
+            {/* 👁 ICON */}
+            <span
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 cursor-pointer text-gray-500"
+            >
+            </span>
+          </div>
 
-  {errors.password && (
-    <p className="text-red-600 text-sm italic mt-1">
-      {errors.password}
-    </p>
-  )}
-</div>
+          {errors.password && (
+            <p className="text-red-600 text-sm italic mt-1">
+              {errors.password}
+            </p>
+          )}
+        </div>
 
+        {/* REMEMBER */}
         <div className="flex items-center justify-between mt-2">
           <label className="flex items-center text-sm text-gray-700">
             <input
@@ -207,44 +216,45 @@ const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
           </Link>
         </div>
 
-<div className="space-y-2">
-  <div className="flex items-center space-x-3">
-    <span className="text-sm font-medium text-gray-700">
-      Captcha:
-    </span>
+        {/* CAPTCHA */}
+        <div className="space-y-2">
+          <div className="flex items-center space-x-3">
+            <span className="text-sm font-medium text-gray-700">
+              Captcha:
+            </span>
 
-    <span className="font-mono text-lg font-bold text-gray-800 bg-gray-100 px-3 py-1.5 rounded">
-      {captcha}
-    </span>
+            <span className="font-mono text-lg font-bold text-gray-800 bg-gray-100 px-3 py-1.5 rounded">
+              {captcha || "------"} {/* ✅ anti hydration */}
+            </span>
 
-    <button
-      type="button"
-      onClick={() => setCaptcha(generateCaptcha())}
-      className="text-blue-500 hover:text-blue-700 text-lg"
-    >
-      🔄
-    </button>
-  </div>
+            <button
+              type="button"
+              onClick={() => setCaptcha(generateCaptcha())}
+              className="text-blue-500 hover:text-blue-700 text-lg"
+            >
+              🔄
+            </button>
+          </div>
 
-  <input
-    type="text"
-    name="captchaInput"
-    value={formData.captchaInput}
-    onChange={handleChange}
-    className={`w-full px-4 py-2.5 rounded-lg border ${
-      errors.captcha ? "border-red-500" : "border-gray-300"
-    }`}
-    placeholder="Masukkan captcha"
-  />
+          <input
+            type="text"
+            name="captchaInput"
+            value={formData.captchaInput}
+            onChange={handleChange}
+            className={`w-full px-4 py-2.5 rounded-lg border ${
+              errors.captcha ? "border-red-500" : "border-gray-300"
+            }`}
+            placeholder="Masukkan captcha"
+          />
 
-  {errors.captcha && (
-    <p className="text-red-600 text-sm italic mt-1">
-      {errors.captcha}
-    </p>
-  )}
-</div>
+          {errors.captcha && (
+            <p className="text-red-600 text-sm italic mt-1">
+              {errors.captcha}
+            </p>
+          )}
+        </div>
 
-        {/* ✅ tombol login disable kalau habis */}
+        {/* BUTTON */}
         <button
           type="submit"
           disabled={attempt === 0}
@@ -257,7 +267,6 @@ const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
           Sign In
         </button>
 
-        {/* ✅ tombol reset */}
         <button
           type="button"
           onClick={() => {
@@ -288,6 +297,7 @@ const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
             Daftar
           </Link>
         </p>
+
       </form>
     </AuthFormWrapper>
   );
