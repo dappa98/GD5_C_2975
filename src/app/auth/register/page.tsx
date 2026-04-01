@@ -29,7 +29,8 @@ const RegisterPage = () => {
   const router = useRouter();
   const { register, handleSubmit, watch, formState: { errors } } = useForm<RegisterFormData>();
 
-  const [captcha, setCaptcha] = useState(""); // ✅ FIX
+  // ✅ FIX HYDRATION
+  const [captcha, setCaptcha] = useState("");
   const [captchaInput, setCaptchaInput] = useState("");
 
   const [strength, setStrength] = useState(0);
@@ -38,7 +39,6 @@ const RegisterPage = () => {
   const password = watch("password", "");
   const confirmPassword = watch("confirmPassword", "");
 
-  // ✅ FIX HYDRATION
   useEffect(() => {
     setCaptcha(generateCaptcha());
   }, []);
@@ -214,6 +214,12 @@ const RegisterPage = () => {
                 Strength: {confirmStrength}%
               </p>
             </>
+          )}
+
+          {errors.confirmPassword && (
+            <p className="text-red-600 text-sm italic mt-1">
+              {errors.confirmPassword.message}
+            </p>
           )}
         </div>
 

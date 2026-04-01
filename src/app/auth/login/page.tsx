@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react"; // ✅ TAMBAH useEffect
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import AuthFormWrapper from '@/components/AuthFormWrapper';
 import SocialAuth from '@/components/SocialAuth';
@@ -33,14 +33,9 @@ const VALID_EMAIL = "2975@gmail.com";
 const VALID_PASSWORD = "241712975";
 
 const LoginPage = () => {
-  // ❌ sebelumnya generate langsung → bikin hydration error
-  // const [captcha, setCaptcha] = useState(generateCaptcha());
-
-  // ✅ FIX
-  const [captcha, setCaptcha] = useState("");
-
   const router = useRouter();
 
+  const [captcha, setCaptcha] = useState("");
   const [formData, setFormData] = useState<LoginFormData>({
     email: "",
     password: "",
@@ -52,7 +47,7 @@ const LoginPage = () => {
   const [attempt, setAttempt] = useState(3);
   const [showPassword, setShowPassword] = useState(false);
 
-  // ✅ GENERATE CAPTCHA DI CLIENT (AMAN)
+  // ✅ FIX HYDRATION CAPTCHA
   useEffect(() => {
     setCaptcha(generateCaptcha());
   }, []);
@@ -78,6 +73,7 @@ const LoginPage = () => {
 
     const newErrors: ErrorObject = {};
 
+    // EMAIL
     if (!formData.email.trim()) {
       newErrors.email = "Email tidak boleh kosong";
     } else if (formData.email !== VALID_EMAIL) {
@@ -85,6 +81,7 @@ const LoginPage = () => {
         "Email harus sesuai dengan format npm kalian (cth. 2975@gmail.com)";
     }
 
+    // PASSWORD
     if (!formData.password.trim()) {
       newErrors.password = "Password tidak boleh kosong";
     } else if (formData.password !== VALID_PASSWORD) {
@@ -92,6 +89,7 @@ const LoginPage = () => {
         "Password harus sesuai dengan format npm kalian (cth. 241712975)";
     }
 
+    // CAPTCHA
     if (!formData.captchaInput.trim()) {
       newErrors.captcha = "Captcha belum diisi";
     } else if (formData.captchaInput !== captcha) {
@@ -107,23 +105,17 @@ const LoginPage = () => {
       if (newAttempt > 0) {
         toast.error(`Login Gagal! Sisa kesempatan: ${newAttempt}`, {
           theme: "dark",
-          position: "top-right",
         });
       } else {
         toast.error("Kesempatan login habis!", {
           theme: "dark",
-          position: "top-right",
         });
       }
-
       return;
     }
 
-    toast.success("Login Berhasil!", {
-      theme: "dark",
-      position: "top-right",
-    });
-
+    // ✅ SUCCESS
+    toast.success("Login Berhasil!", { theme: "dark" });
     localStorage.setItem("isLogin", "true");
     router.push("/home");
   };
@@ -175,7 +167,7 @@ const LoginPage = () => {
               }`}
             />
 
-            {/* 👁 ICON */}
+            {/* 👁 ICON FIX */}
             <span
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 transform -translate-y-1/2 cursor-pointer text-gray-500"
@@ -203,14 +195,14 @@ const LoginPage = () => {
                   rememberMe: e.target.checked,
                 }))
               }
-              className="mr-2 h-4 w-4 rounded border-gray-300"
+              className="mr-2 h-4 w-4"
             />
             Ingat Saya
           </label>
 
           <Link
             href="/auth/forgot-password"
-            className="text-blue-600 hover:text-blue-800 text-sm font-semibold"
+            className="text-blue-600 font-semibold"
           >
             Forgot Password?
           </Link>
@@ -223,14 +215,14 @@ const LoginPage = () => {
               Captcha:
             </span>
 
-            <span className="font-mono text-lg font-bold text-gray-800 bg-gray-100 px-3 py-1.5 rounded">
-              {captcha || "------"} {/* ✅ anti hydration */}
+            <span className="font-mono text-lg font-bold bg-gray-100 px-3 py-1.5 rounded">
+              {captcha || "------"}
             </span>
 
             <button
               type="button"
               onClick={() => setCaptcha(generateCaptcha())}
-              className="text-blue-500 hover:text-blue-700 text-lg"
+              className="text-blue-500 text-lg"
             >
               🔄
             </button>
@@ -258,9 +250,9 @@ const LoginPage = () => {
         <button
           type="submit"
           disabled={attempt === 0}
-          className={`w-full py-2.5 px-4 rounded-lg font-semibold text-white ${
+          className={`w-full py-2.5 px-4 rounded-lg text-white ${
             attempt === 0
-              ? "bg-gray-400 cursor-not-allowed"
+              ? "bg-gray-400"
               : "bg-blue-600 hover:bg-blue-700"
           }`}
         >
@@ -269,18 +261,12 @@ const LoginPage = () => {
 
         <button
           type="button"
-          onClick={() => {
-            setAttempt(3);
-            toast.success("Kesempatan login direset!", {
-              theme: "dark",
-              position: "top-right",
-            });
-          }}
+          onClick={() => setAttempt(3)}
           disabled={attempt !== 0}
-          className={`w-full py-2.5 px-4 rounded-lg font-semibold mt-2 ${
+          className={`w-full py-2.5 px-4 rounded-lg mt-2 ${
             attempt === 0
-              ? "bg-green-500 hover:bg-green-600 text-white"
-              : "bg-gray-300 text-gray-500 cursor-not-allowed"
+              ? "bg-green-500 text-white"
+              : "bg-gray-300 text-gray-500"
           }`}
         >
           Reset Kesempatan
@@ -290,10 +276,7 @@ const LoginPage = () => {
 
         <p className="mt-6 text-center text-sm text-gray-600">
           Tidak punya akun?{" "}
-          <Link
-            href="/auth/register"
-            className="text-blue-600 hover:text-blue-800 font-semibold"
-          >
+          <Link href="/auth/register" className="text-blue-600 font-semibold">
             Daftar
           </Link>
         </p>
