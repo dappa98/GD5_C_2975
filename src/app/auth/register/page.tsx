@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -17,15 +17,49 @@ type RegisterFormData = {
   captcha: string;
 };
 
-const DEFAULT_CAPTCHA = "AbCdEf";
+const generateCaptcha = () => {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let result = "";
+  for (let i = 0; i < 6; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+};
 
 const RegisterPage = () => {
   const router = useRouter();
-  const { register, handleSubmit, watch, formState: { errors }, reset } = useForm<RegisterFormData>();
+  const { register, handleSubmit, watch, formState: { errors } } = useForm<RegisterFormData>();
+
   const [captchaInput, setCaptchaInput] = useState("");
+  const [captcha, setCaptcha] = useState(generateCaptcha());
+
+  const [strength, setStrength] = useState(0);
+  const [confirmStrength, setConfirmStrength] = useState(0);
 
   const password = watch("password", "");
   const confirmPassword = watch("confirmPassword", "");
+
+  useEffect(() => {
+    const value = Math.min(
+      (password.length > 7 ? 25 : 0) +
+      (/[A-Z]/.test(password) ? 25 : 0) +
+      (/[0-9]/.test(password) ? 25 : 0) +
+      (/[^A-Za-z0-9]/.test(password) ? 25 : 0),
+      100
+    );
+    setStrength(value);
+  }, [password]);
+
+  useEffect(() => {
+    const value = Math.min(
+      (confirmPassword.length > 7 ? 25 : 0) +
+      (/[A-Z]/.test(confirmPassword) ? 25 : 0) +
+      (/[0-9]/.test(confirmPassword) ? 25 : 0) +
+      (/[^A-Za-z0-9]/.test(confirmPassword) ? 25 : 0),
+      100
+    );
+    setConfirmStrength(value);
+  }, [confirmPassword]);
 
   const onSubmit = (data: RegisterFormData) => {
     if (data.password !== data.confirmPassword) {
@@ -33,12 +67,17 @@ const RegisterPage = () => {
       return;
     }
 
-    if (data.captcha !== DEFAULT_CAPTCHA) {
-      toast.error("Captcha salah.", { theme: "dark" });
+    if (captchaInput !== captcha) {
+      toast.error("Captcha tidak valid.", { theme: "dark" });
+      setCaptcha(generateCaptcha());
       return;
     }
 
-    toast.success("Register Berhasil!", { theme: "dark", position: "top-right" });
+    toast.success("Register Berhasil!", {
+      theme: "dark",
+      position: "top-right"
+    });
+
     router.push("/auth/login");
   };
 
@@ -46,80 +85,160 @@ const RegisterPage = () => {
     <AuthFormWrapper title="Register">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 w-full">
 
+        {/* USERNAME */}
         <div className="space-y-2">
-          <label htmlFor="username" className="text-sm font-medium text-gray-700">
-            Username <span className="text-gray-500 text-xs">(max 8 karakter)</span>
+          <label className="text-sm font-medium text-gray-700">
+            Username
           </label>
           <input
-            id="username"
             {...register("username", { required: "Username wajib diisi" })}
-            className={`w-full px-4 py-2.5 rounded-lg border ${errors.username ? "border-red-500" : "border-gray-300"}`}
+            className={`w-full px-4 py-2.5 rounded-lg border ${
+              errors.username ? "border-red-500" : "border-gray-300"
+            }`}
             placeholder="Masukkan username"
           />
-          {errors.username && <p className="text-red-600 text-sm italic mt-1">{errors.username.message}</p>}
+          {errors.username && (
+            <p className="text-red-600 text-sm italic mt-1">
+              {errors.username.message}
+            </p>
+          )}
         </div>
 
+        {/* EMAIL */}
         <div className="space-y-2">
-          <label htmlFor="email" className="text-sm font-medium text-gray-700">Email</label>
+          <label className="text-sm font-medium text-gray-700">Email</label>
           <input
-            id="email"
-            type="email"
+            type="text"
             {...register("email", { required: "Email wajib diisi" })}
-            className={`w-full px-4 py-2.5 rounded-lg border ${errors.email ? "border-red-500" : "border-gray-300"}`}
+            className={`w-full px-4 py-2.5 rounded-lg border ${
+              errors.email ? "border-red-500" : "border-gray-300"
+            }`}
             placeholder="Masukkan email"
           />
-          {errors.email && <p className="text-red-600 text-sm italic mt-1">{errors.email.message}</p>}
+          {errors.email && (
+            <p className="text-red-600 text-sm italic mt-1">
+              {errors.email.message}
+            </p>
+          )}
         </div>
 
+        {/* NOMOR TELP */}
         <div className="space-y-2">
-          <label htmlFor="nomorTelp" className="text-sm font-medium text-gray-700">Nomor Telepon</label>
+          <label className="text-sm font-medium text-gray-700">
+            Nomor Telepon
+          </label>
           <input
-            id="nomorTelp"
             type="text"
             {...register("nomorTelp", { required: "Nomor telepon wajib diisi" })}
             onInput={(e) => {
               e.currentTarget.value = e.currentTarget.value.replace(/[^0-9]/g, "");
             }}
-            className={`w-full px-4 py-2.5 rounded-lg border ${errors.nomorTelp ? "border-red-500" : "border-gray-300"}`}
+            className={`w-full px-4 py-2.5 rounded-lg border ${
+              errors.nomorTelp ? "border-red-500" : "border-gray-300"
+            }`}
             placeholder="Masukkan nomor telepon"
           />
-          {errors.nomorTelp && <p className="text-red-600 text-sm italic mt-1">{errors.nomorTelp.message}</p>}
+          {errors.nomorTelp && (
+            <p className="text-red-600 text-sm italic mt-1">
+              {errors.nomorTelp.message}
+            </p>
+          )}
         </div>
 
+        {/* PASSWORD */}
         <div className="space-y-2">
-          <label htmlFor="password" className="text-sm font-medium text-gray-700">Password</label>
+          <label className="text-sm font-medium text-gray-700">Password</label>
           <input
-            id="password"
             type="password"
             {...register("password", { required: "Password wajib diisi" })}
-            className={`w-full px-4 py-2.5 rounded-lg border ${errors.password ? "border-red-500" : "border-gray-300"}`}
+            className={`w-full px-4 py-2.5 rounded-lg border ${
+              errors.password ? "border-red-500" : "border-gray-300"
+            }`}
             placeholder="Masukkan password"
           />
-          {errors.password && <p className="text-red-600 text-sm italic mt-1">{errors.password.message}</p>}
+
+          {password.length > 0 && (
+            <>
+              <div className="w-full h-2 bg-gray-200 rounded mt-2">
+                <div
+                  className="h-2 rounded transition-all"
+                  style={{
+                    width: `${strength}%`,
+                    backgroundColor:
+                      strength < 50 ? "red" : strength < 75 ? "orange" : "green",
+                  }}
+                />
+              </div>
+              <p className="text-sm text-gray-600">Strength: {strength}%</p>
+            </>
+          )}
         </div>
 
+        {/* CONFIRM PASSWORD */}
         <div className="space-y-2">
-          <label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">Konfirmasi Password</label>
+          <label className="text-sm font-medium text-gray-700">
+            Konfirmasi Password
+          </label>
           <input
-            id="confirmPassword"
             type="password"
             {...register("confirmPassword", { required: "Konfirmasi password wajib diisi" })}
-            className={`w-full px-4 py-2.5 rounded-lg border ${errors.confirmPassword ? "border-red-500" : "border-gray-300"}`}
+            className={`w-full px-4 py-2.5 rounded-lg border ${
+              errors.confirmPassword ? "border-red-500" : "border-gray-300"
+            }`}
             placeholder="Masukkan ulang password"
           />
-          {errors.confirmPassword && <p className="text-red-600 text-sm italic mt-1">{errors.confirmPassword.message}</p>}
+
+          {confirmPassword.length > 0 && (
+            <>
+              <div className="w-full h-2 bg-gray-200 rounded mt-2">
+                <div
+                  className="h-2 rounded transition-all"
+                  style={{
+                    width: `${confirmStrength}%`,
+                    backgroundColor:
+                      confirmPassword !== password
+                        ? "red"
+                        : confirmStrength < 50
+                        ? "orange"
+                        : "green",
+                  }}
+                />
+              </div>
+              <p className="text-sm text-gray-600">
+                Strength: {confirmStrength}%
+              </p>
+            </>
+          )}
+
+          {errors.confirmPassword && (
+            <p className="text-red-600 text-sm italic mt-1">
+              {errors.confirmPassword.message}
+            </p>
+          )}
         </div>
 
+        {/* CAPTCHA */}
         <div className="space-y-2">
           <div className="flex items-center space-x-3">
-            <span className="text-sm font-medium text-gray-700">Captcha:</span>
-            <span className="font-mono text-lg font-bold text-gray-800 bg-gray-100 px-3 py-1.5 rounded">
-              {DEFAULT_CAPTCHA}
+            <span className="text-sm font-medium text-gray-700">
+              Captcha:
             </span>
+
+            <span className="font-mono text-lg font-bold text-gray-800 bg-gray-100 px-3 py-1.5 rounded">
+              {captcha}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCaptcha(generateCaptcha())}
+              className="text-blue-500 hover:text-blue-700 text-lg"
+            >
+              🔄
+            </button>
           </div>
+
           <input
             type="text"
-            {...register("captcha")}
             value={captchaInput}
             onChange={(e) => setCaptchaInput(e.target.value)}
             className="w-full px-4 py-2.5 rounded-lg border border-gray-300"
